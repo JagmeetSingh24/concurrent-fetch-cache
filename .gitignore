@@ -1,0 +1,14 @@
+# Build output
+*.o
+cachelab
+
+# Valgrind output
+vgcore.*
+
+# Python
+__pycache__/
+
+# macOS / editor files
+.DS_Store
+.vscode/
+.idea/
