@@ -96,7 +96,8 @@ The full reasoning is in the design notes at the top of my section of `cache.c`.
   would sleep while holding it, which deadlocks once every slot is taken.
 - **Reference-counted records.** The fetcher and every waiter hold a reference.
   Whichever thread drops the count to zero frees the record, so nothing reads it after it is freed.
-- **Ticket-ordered entry.** Requests enter the cache in trace order (see below).
+- **Ticket-ordered entry.** `GET` and `PUT` requests enter the cache in trace order
+  (see below). `SHUTDOWN` does not take a ticket.
 - **Shutdown as a liveness protocol.** Every wait loop also checks `shutdown`. Any
   thread that sees it gives back its slot and reference, emits `ABORT`, and leaves the cache unchanged.
 
@@ -132,6 +133,11 @@ With the ticket, request 1 always enters before requests 2 to 7, so hits land
 while the slow fetch is in progress. Only this first short step is ordered: a
 request that then waits for a fetch slot or an in-flight key releases the lock,
 so later requests keep moving.
+
+`SHUTDOWN` is the exception: it doesn't take a ticket. The worker that claims it
+calls `cache_shutdown()` directly, so shutdown can take effect before earlier
+requests have entered. Those requests then see `shutdown` in `wait_for_turn` and
+`ABORT` instead of waiting for a turn that will never come.
 
 ## Files
 
